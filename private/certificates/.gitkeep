@@ -1,0 +1,2 @@
+# Private student certificates stored outside /public.
+# Served strictly through authenticated /api/certificates/[certificateId].
