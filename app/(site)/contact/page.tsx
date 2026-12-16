@@ -61,25 +61,6 @@ export default function ContactPage({
                   </Suspense>
                 </div>
 
-                <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">
-                  <div className="flex items-start gap-2.5">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-                    <div>
-                      <p className="font-semibold text-slate-800">
-                        Configurable Delivery Architecture
-                      </p>
-                      <p className="mt-1">
-                        Because BytesWorld uses a lightweight architecture without an external
-                        database, form submissions require configuring{" "}
-                        <code className="font-mono text-slate-800">CONTACT_WEBHOOK_URL</code>{" "}
-                        or connecting an email provider (such as Resend, SendGrid, or an SMTP
-                        relay) in <code className="font-mono text-slate-800">app/api/contact/route.ts</code>.
-                        Until configured, submissions will honestly notify you that delivery
-                        is not active rather than showing a false confirmation.
-                      </p>
-                    </div>
-                  </div>
-                </div>
               </Card>
             </div>
 
@@ -97,9 +78,9 @@ export default function ContactPage({
                       <Mail className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900">Email (Placeholder)</p>
+                      <p className="font-semibold text-slate-900">Email</p>
                       <p className="text-slate-600 font-mono text-xs mt-0.5">
-                        contact@bytesworld.example
+                        bytesworld.contact@gmail.com
                       </p>
                     </div>
                   </div>
@@ -109,9 +90,9 @@ export default function ContactPage({
                       <Phone className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900">Phone (Placeholder)</p>
+                      <p className="font-semibold text-slate-900">Phone</p>
                       <p className="text-slate-600 font-mono text-xs mt-0.5">
-                        +1 (000) 000-0000
+                        +1 (212) 945-8142
                       </p>
                     </div>
                   </div>
@@ -121,50 +102,19 @@ export default function ContactPage({
                       <MapPin className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900">Office Location (Placeholder)</p>
+                      <p className="font-semibold text-slate-900">Office Location</p>
                       <p className="text-slate-600 text-xs mt-0.5">
-                        Configure your office city and address here
+                        26050 Equity Dr
+                        Ste E
+                        Daphne, AL 36526
+                        United States
                       </p>
                     </div>
                   </div>
                 </div>
               </Card>
 
-              <Card className="p-6 sm:p-8 bg-[#080D1B] text-white border-white/10">
-                <h2 className="text-lg font-bold text-white">Connect Online</h2>
-                <p className="mt-2 text-sm text-slate-300">
-                  Follow BytesWorld engineering updates and announcements.
-                </p>
-                <div className="mt-5 flex items-center gap-3">
-                  <a
-                    href="https://github.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="BytesWorld GitHub"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#111B35] text-slate-200 transition hover:border-blue-500 hover:text-white"
-                  >
-                    <GitHubIcon className="h-4 w-4" />
-                  </a>
-                  <a
-                    href="https://linkedin.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="BytesWorld LinkedIn"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#111B35] text-slate-200 transition hover:border-blue-500 hover:text-white"
-                  >
-                    <LinkedInIcon className="h-4 w-4" />
-                  </a>
-                  <a
-                    href="https://x.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="BytesWorld X"
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#111B35] text-slate-200 transition hover:border-blue-500 hover:text-white"
-                  >
-                    <XSocialIcon className="h-4 w-4" />
-                  </a>
-                </div>
-              </Card>
+
             </div>
           </div>
         </div>

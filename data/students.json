@@ -1,67 +1,49 @@
 [
   {
-    "id": "STU001",
-    "name": "Aarav Sharma",
-    "email": "aarav.sharma@bytesworld.example",
+    "id": "STU310",
+    "name": "Daksh Bhardwaj",
+    "email": "dakshbhardwaj671@gmail.com",
     "passwordHash": "$2b$12$7xVN/eAHTCpx1uJaoI5Tt.Mog613WESdsvrUsEVlo.CLih/kbra9e",
     "role": "student",
     "programs": [
       {
-        "id": "WEB001",
-        "name": "Web Development Internship",
-        "duration": "6 Weeks",
-        "status": "In Progress",
-        "startDate": "2026-12-01",
-        "endDate": "2027-01-12",
-        "progress": "Week 3 of 6 — Responsive Layouts & Next.js Routing"
-      },
-      {
-        "id": "PYT001",
-        "name": "Python Programming Internship",
+        "id": "FSD001",
+        "name": "Full Stack Development Internship",
         "duration": "6 Weeks",
         "status": "Completed",
-        "startDate": "2026-10-05",
-        "endDate": "2026-11-16",
+        "startDate": "2026-06-05",
+        "endDate": "2026-07-16",
         "progress": "100% — Capstone Reviewed & Approved"
       }
     ],
     "certificates": [
       {
-        "certificateId": "BW-2026-PYT-001",
-        "certificateName": "Certificate of Completion — Python Programming Internship",
-        "programId": "PYT001",
-        "programName": "Python Programming Internship",
-        "issueDate": "2026-11-20",
-        "completionDate": "2026-11-16",
+        "certificateId": "BW-2026-FSD-001",
+        "certificateName": "Certificate of Completion — Full Stack Development Internship",
+        "programId": "FSD001",
+        "programName": "Full Stack Development Internship",
+        "issueDate": "2026-07-20",
+        "completionDate": "2026-07-16",
         "status": "valid",
         "authorizedSignatory": "Program Director, BytesWorld",
-        "fileName": "BW-2026-PYT-001.pdf"
+        "fileName": "BW-2026-FSD-001.pdf"
       }
     ]
   },
   {
-    "id": "STU002",
-    "name": "Priya Nair",
-    "email": "priya.nair@bytesworld.example",
+    "id": "STU312",
+    "name": "Ajay Mahala",
+    "email": "mahalaajay512@gmail.com",
     "passwordHash": "$2b$12$ugO2emRA2LjEMJNl7yaf3.6E.OykY6Heohx.hnvXWRfv8xFOo8mG2",
     "role": "student",
     "programs": [
-      {
-        "id": "AIM001",
-        "name": "Artificial Intelligence Internship",
-        "duration": "8 Weeks",
-        "status": "In Progress",
-        "startDate": "2026-11-25",
-        "endDate": "2027-01-20",
-        "progress": "Week 4 of 8 — Structured Extraction & Evaluation"
-      },
       {
         "id": "WEB001",
         "name": "Web Development Internship",
         "duration": "6 Weeks",
         "status": "Completed",
         "startDate": "2026-08-10",
-        "endDate": "2026-09-21",
+        "endDate": "2026-08-03",
         "progress": "100% — Completed"
       }
     ],
@@ -71,9 +53,9 @@
         "certificateName": "Certificate of Completion — Web Development Internship",
         "programId": "WEB001",
         "programName": "Web Development Internship",
-        "issueDate": "2026-09-25",
-        "completionDate": "2026-09-21",
-        "status": "revoked",
+        "issueDate": "2026-06-25",
+        "completionDate": "2026-08-03",
+        "status": "valid",
         "authorizedSignatory": "Program Director, BytesWorld",
         "fileName": "BW-2026-WEB-002.pdf"
       }

@@ -1,4 +1,15 @@
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+
+import {
+  PDFDocument,
+  rgb,
+  StandardFonts,
+  PDFImage,
+  PDFPage,
+} from "pdf-lib";
+
+import fs from "fs/promises";
+import path from "path";
+import QRCode from "qrcode";
 
 export interface CertificatePdfInput {
   certificateId: string;
@@ -9,27 +20,218 @@ export interface CertificatePdfInput {
   authorizedSignatory: string;
 }
 
+// --------------------------------------------------
+// LOAD PNG IMAGES SAFELY
+// --------------------------------------------------
+
+async function loadPng(
+  pdfDoc: PDFDocument,
+  fileName: string
+): Promise<PDFImage | null> {
+  try {
+    const imagePath = path.join(
+      process.cwd(),
+      "public",
+      "images",
+      fileName
+    );
+
+    const imageBytes = await fs.readFile(imagePath);
+
+    return await pdfDoc.embedPng(imageBytes);
+  } catch (error) {
+    console.warn(`Could not load ${fileName}:`, error);
+    return null;
+  }
+}
+
+// --------------------------------------------------
+// DRAW IMAGE WHILE PRESERVING ASPECT RATIO
+// --------------------------------------------------
+
+function drawImageContain(
+  page: PDFPage,
+  image: PDFImage,
+  x: number,
+  y: number,
+  maxWidth: number,
+  maxHeight: number
+) {
+  const scale = Math.min(
+    maxWidth / image.width,
+    maxHeight / image.height
+  );
+
+  const drawWidth = image.width * scale;
+  const drawHeight = image.height * scale;
+
+  page.drawImage(image, {
+    x: x + (maxWidth - drawWidth) / 2,
+    y: y + (maxHeight - drawHeight) / 2,
+    width: drawWidth,
+    height: drawHeight,
+  });
+}
+
+// --------------------------------------------------
+// DRAW CENTERED TEXT WITH AUTOMATIC SIZE ADJUSTMENT
+// --------------------------------------------------
+
+function drawCenteredText(
+  page: PDFPage,
+  text: string,
+  font: any,
+  maxSize: number,
+  minSize: number,
+  maxWidth: number,
+  y: number,
+  color: ReturnType<typeof rgb>
+) {
+  let size = maxSize;
+
+  while (
+    font.widthOfTextAtSize(text, size) > maxWidth &&
+    size > minSize
+  ) {
+    size -= 0.5;
+  }
+
+  const textWidth = font.widthOfTextAtSize(text, size);
+
+  page.drawText(text, {
+    x: (page.getWidth() - textWidth) / 2,
+    y,
+    size,
+    font,
+    color,
+  });
+}
+
+// --------------------------------------------------
+// GENERATE CERTIFICATE PDF
+// --------------------------------------------------
+
 export async function generateCertificatePdf(
   input: CertificatePdfInput
 ): Promise<Uint8Array> {
+
   const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([842, 595]); // Landscape A4
+
+  // Landscape A4
+  const page = pdfDoc.addPage([842, 595]);
+
   const { width, height } = page.getSize();
 
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontOblique = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
+  // --------------------------------------------------
+  // FONTS
+  // --------------------------------------------------
+
+  const fontBold = await pdfDoc.embedFont(
+    StandardFonts.HelveticaBold
+  );
+
+  const fontRegular = await pdfDoc.embedFont(
+    StandardFonts.Helvetica
+  );
+
+  const fontOblique = await pdfDoc.embedFont(
+    StandardFonts.HelveticaOblique
+  );
+
+  // --------------------------------------------------
+  // COLORS
+  // --------------------------------------------------
 
   const navy = rgb(8 / 255, 13 / 255, 27 / 255);
-  const darkBlue = rgb(17 / 255, 27 / 255, 53 / 255);
-  const electricBlue = rgb(59 / 255, 130 / 255, 246 / 255);
-  const purple = rgb(139 / 255, 92 / 255, 246 / 255);
-  const slateText = rgb(71 / 255, 85 / 255, 105 / 255);
-  const lightBorder = rgb(226 / 255, 232 / 255, 240 / 255);
-  const white = rgb(1, 1, 1);
-  const softBg = rgb(248 / 255, 250 / 255, 252 / 255);
 
-  // Clean paper background
+  const darkBlue = rgb(
+    17 / 255,
+    27 / 255,
+    53 / 255
+  );
+
+  const electricBlue = rgb(
+    59 / 255,
+    130 / 255,
+    246 / 255
+  );
+
+  const purple = rgb(
+    139 / 255,
+    92 / 255,
+    246 / 255
+  );
+
+  const slateText = rgb(
+    71 / 255,
+    85 / 255,
+    105 / 255
+  );
+
+  const lightBorder = rgb(
+    226 / 255,
+    232 / 255,
+    240 / 255
+  );
+
+  const white = rgb(1, 1, 1);
+
+  const softBg = rgb(
+    248 / 255,
+    250 / 255,
+    252 / 255
+  );
+
+  // --------------------------------------------------
+  // LOAD CERTIFICATE IMAGES
+  // --------------------------------------------------
+
+  const logoImage = await loadPng(pdfDoc, "logo.png");
+
+  const sealImage = await loadPng(pdfDoc, "seal.png");
+
+  const signatureImage = await loadPng(
+    pdfDoc,
+    "signature.png"
+  );
+
+  // --------------------------------------------------
+  // GENERATE VERIFICATION QR CODE
+  // --------------------------------------------------
+
+  const siteUrl = (
+    process.env.SITE_URL ||
+    "https://bytesworld.vercel.app"
+  ).replace(/\/$/, "");
+
+  const verificationUrl =
+    `${siteUrl}/verify/${encodeURIComponent(input.certificateId)}`;
+
+  let qrImage: PDFImage | null = null;
+
+  try {
+    const qrBytes = await QRCode.toBuffer(
+      verificationUrl,
+      {
+        type: "png",
+        width: 300,
+        margin: 2,
+        errorCorrectionLevel: "H",
+      }
+    );
+
+    qrImage = await pdfDoc.embedPng(qrBytes);
+  } catch (error) {
+    console.warn(
+      "Could not generate certificate QR code:",
+      error
+    );
+  }
+
+  // --------------------------------------------------
+  // BACKGROUND
+  // --------------------------------------------------
+
   page.drawRectangle({
     x: 0,
     y: 0,
@@ -38,7 +240,7 @@ export async function generateCertificatePdf(
     color: softBg,
   });
 
-  // Outer dark navy frame
+  // Outer frame
   page.drawRectangle({
     x: 24,
     y: 24,
@@ -49,7 +251,7 @@ export async function generateCertificatePdf(
     color: white,
   });
 
-  // Inner subtle border
+  // Inner border
   page.drawRectangle({
     x: 34,
     y: 34,
@@ -59,7 +261,10 @@ export async function generateCertificatePdf(
     borderWidth: 1,
   });
 
-  // Top header band
+  // --------------------------------------------------
+  // HEADER
+  // --------------------------------------------------
+
   page.drawRectangle({
     x: 24,
     y: height - 118,
@@ -68,7 +273,7 @@ export async function generateCertificatePdf(
     color: navy,
   });
 
-  // Electric blue & purple accent strip below header
+  // Blue accent strip
   page.drawRectangle({
     x: 24,
     y: height - 122,
@@ -76,6 +281,8 @@ export async function generateCertificatePdf(
     height: 4,
     color: electricBlue,
   });
+
+  // Purple accent strip
   page.drawRectangle({
     x: 24 + (width - 48) / 2,
     y: height - 122,
@@ -84,54 +291,73 @@ export async function generateCertificatePdf(
     color: purple,
   });
 
-  // BytesWorld Brand Mark in header
-  page.drawRectangle({
-    x: 56,
-    y: height - 90,
-    width: 38,
-    height: 38,
-    color: darkBlue,
-    borderColor: electricBlue,
-    borderWidth: 1.5,
-  });
-  page.drawText("B", {
-    x: 68,
-    y: height - 78,
-    size: 20,
-    font: fontBold,
-    color: white,
-  });
+  // BytesWorld logo
+  if (logoImage) {
+    drawImageContain(
+      page,
+      logoImage,
+      55,
+      height - 106,
+      190,
+      68
+    );
+  } else {
+    page.drawText("BytesWorld", {
+      x: 60,
+      y: height - 75,
+      size: 24,
+      font: fontBold,
+      color: white,
+    });
+  }
 
-  page.drawText("BytesWorld", {
-    x: 108,
-    y: height - 68,
-    size: 22,
-    font: fontBold,
-    color: white,
-  });
+  // Company tagline
+  page.drawText(
+    "Innovating Technology. Empowering Tomorrow.",
+    {
+      x: 60,
+      y: height - 109,
+      size: 8,
+      font: fontRegular,
+      color: rgb(
+        148 / 255,
+        163 / 255,
+        184 / 255
+      ),
+    }
+  );
 
-  page.drawText("Innovating Technology. Empowering Tomorrow.", {
-    x: 108,
-    y: height - 86,
-    size: 9.5,
-    font: fontRegular,
-    color: rgb(148 / 255, 163 / 255, 184 / 255),
-  });
-
-  // Certificate ID badge on top right
+  // Certificate ID
   const idLabel = `ID: ${input.certificateId}`;
-  const idWidth = fontBold.widthOfTextAtSize(idLabel, 10);
+
+  const idWidth = fontBold.widthOfTextAtSize(
+    idLabel,
+    10
+  );
+
   page.drawText(idLabel, {
     x: width - 56 - idWidth,
     y: height - 74,
     size: 10,
     font: fontBold,
-    color: rgb(147 / 255, 197 / 255, 253 / 255),
+    color: rgb(
+      147 / 255,
+      197 / 255,
+      253 / 255
+    ),
   });
 
-  // Main heading: CERTIFICATE OF COMPLETION
+  // --------------------------------------------------
+  // CERTIFICATE HEADING
+  // --------------------------------------------------
+
   const heading = "CERTIFICATE OF COMPLETION";
-  const headingWidth = fontBold.widthOfTextAtSize(heading, 24);
+
+  const headingWidth = fontBold.widthOfTextAtSize(
+    heading,
+    24
+  );
+
   page.drawText(heading, {
     x: (width - headingWidth) / 2,
     y: height - 178,
@@ -149,70 +375,115 @@ export async function generateCertificatePdf(
     color: electricBlue,
   });
 
-  // Subtitle
-  const sub1 = "This is to certify that";
-  const sub1Width = fontRegular.widthOfTextAtSize(sub1, 13);
-  page.drawText(sub1, {
-    x: (width - sub1Width) / 2,
-    y: height - 232,
-    size: 13,
-    font: fontRegular,
-    color: slateText,
-  });
+  // --------------------------------------------------
+  // STUDENT INFORMATION
+  // --------------------------------------------------
 
-  // Student Name
-  const nameSize = input.studentName.length > 28 ? 26 : 32;
-  const nameWidth = fontBold.widthOfTextAtSize(input.studentName, nameSize);
-  page.drawText(input.studentName, {
-    x: (width - nameWidth) / 2,
-    y: height - 278,
-    size: nameSize,
-    font: fontBold,
-    color: darkBlue,
-  });
+  // Introduction
+  drawCenteredText(
+    page,
+    "This certificate is proudly presented to",
+    fontRegular,
+    13,
+    11,
+    width - 100,
+    height - 232,
+    slateText
+  );
 
-  // Line under student name
+  // Student name
+  drawCenteredText(
+    page,
+    input.studentName,
+    fontBold,
+    32,
+    19,
+    width - 130,
+    height - 278,
+    darkBlue
+  );
+
+  // Underline
   page.drawLine({
-    start: { x: 210, y: height - 292 },
-    end: { x: width - 210, y: height - 292 },
+    start: {
+      x: 210,
+      y: height - 292,
+    },
+    end: {
+      x: width - 210,
+      y: height - 292,
+    },
     thickness: 1,
     color: lightBorder,
   });
 
-  // Completion text
-  const sub2 = "has successfully completed the practical requirements of the";
-  const sub2Width = fontRegular.widthOfTextAtSize(sub2, 13);
-  page.drawText(sub2, {
-    x: (width - sub2Width) / 2,
-    y: height - 328,
-    size: 13,
-    font: fontRegular,
-    color: slateText,
-  });
+  // Completion statement
+  drawCenteredText(
+    page,
+    "in recognition of successfully completing the",
+    fontRegular,
+    13,
+    11,
+    width - 100,
+    height - 328,
+    slateText
+  );
 
-  // Program Name
-  const progWidth = fontBold.widthOfTextAtSize(input.programName, 20);
-  page.drawText(input.programName, {
-    x: (width - progWidth) / 2,
-    y: height - 362,
-    size: 20,
-    font: fontBold,
-    color: electricBlue,
-  });
+  // Program name
+  drawCenteredText(
+    page,
+    input.programName,
+    fontBold,
+    20,
+    13,
+    width - 100,
+    height - 362,
+    electricBlue
+  );
 
-  // Dates line
-  const dateText = `Completed on ${input.completionDate}  |  Issued on ${input.issueDate}`;
-  const dateWidth = fontRegular.widthOfTextAtSize(dateText, 11);
-  page.drawText(dateText, {
-    x: (width - dateWidth) / 2,
-    y: height - 396,
-    size: 11,
-    font: fontRegular,
-    color: slateText,
-  });
+  // Achievement statement
+  drawCenteredText(
+    page,
+    "This achievement reflects dedication, commitment, and a willingness to learn.",
+    fontRegular,
+    10,
+    9,
+    width - 100,
+    height - 393,
+    slateText
+  );
 
-  // Bottom verification & signature row
-  // Left: Verification info
+  // Closing statement
+  drawCenteredText(
+    page,
+    "We wish the recipient continued success in their professional journey.",
+    fontRegular,
+    10,
+    9,
+    width - 100,
+    height - 410,
+    slateText
+  );
+
+  // Completion and issue dates
+  const dateText =
+    `Completed on ${input.completionDate}  |  Issued on ${input.issueDate}`;
+
+  drawCenteredText(
+    page,
+    dateText,
+    fontRegular,
+    10,
+    8,
+    width - 100,
+    height - 435,
+    slateText
+  );
+
+  // --------------------------------------------------
+  // BOTTOM SECTION - VERIFICATION INFORMATION
+  // --------------------------------------------------
+
   page.drawText("VERIFICATION", {
     x: 68,
     y: 122,
@@ -220,65 +491,156 @@ export async function generateCertificatePdf(
     font: fontBold,
     color: slateText,
   });
-  page.drawText(`Certificate ID: ${input.certificateId}`, {
-    x: 68,
-    y: 106,
-    size: 10,
-    font: fontBold,
-    color: navy,
-  });
-  page.drawText(`Verify online: /verify/${input.certificateId}`, {
-    x: 68,
-    y: 90,
-    size: 9,
-    font: fontRegular,
-    color: slateText,
-  });
 
-  // Center decorative seal
-  page.drawCircle({
-    x: width / 2,
-    y: 106,
-    size: 32,
-    borderColor: purple,
-    borderWidth: 2,
-    color: rgb(245 / 255, 243 / 255, 1),
-  });
-  page.drawCircle({
-    x: width / 2,
-    y: 106,
-    size: 25,
-    borderColor: electricBlue,
-    borderWidth: 1,
-  });
-  const sealText = "VERIFIED";
-  const sealWidth = fontBold.widthOfTextAtSize(sealText, 7.5);
-  page.drawText(sealText, {
-    x: width / 2 - sealWidth / 2,
-    y: 103,
-    size: 7.5,
-    font: fontBold,
-    color: darkBlue,
-  });
+  page.drawText(
+    `Certificate ID: ${input.certificateId}`,
+    {
+      x: 68,
+      y: 106,
+      size: 10,
+      font: fontBold,
+      color: navy,
+    }
+  );
 
-  // Right: Authorized signature
-  const sigText = "BytesWorld";
-  const sigWidth = fontOblique.widthOfTextAtSize(sigText, 18);
-  page.drawText(sigText, {
-    x: width - 190 + (120 - sigWidth) / 2,
-    y: 118,
-    size: 18,
-    font: fontOblique,
-    color: darkBlue,
-  });
+  page.drawText(
+    `Verify online: /verify/${input.certificateId}`,
+    {
+      x: 68,
+      y: 90,
+      size: 9,
+      font: fontRegular,
+      color: slateText,
+    }
+  );
+
+  // --------------------------------------------------
+  // CERTIFICATE VERIFICATION QR CODE
+  // --------------------------------------------------
+
+  if (qrImage) {
+    const qrSize = 58;
+
+    page.drawImage(qrImage, {
+      x: 300,
+      y: 72,
+      width: qrSize,
+      height: qrSize,
+    });
+
+    const qrLabel = "SCAN TO VERIFY";
+
+    const qrLabelWidth =
+      fontBold.widthOfTextAtSize(qrLabel, 6.5);
+
+    page.drawText(qrLabel, {
+      x: 300 + (qrSize - qrLabelWidth) / 2,
+      y: 63,
+      size: 6.5,
+      font: fontBold,
+      color: slateText,
+    });
+  }
+
+  // --------------------------------------------------
+  // BYTESWORLD SEAL
+  // --------------------------------------------------
+
+  if (sealImage) {
+    drawImageContain(
+      page,
+      sealImage,
+      width / 2 - 42,
+      64,
+      84,
+      84
+    );
+  } else {
+    // Fallback seal
+    page.drawCircle({
+      x: width / 2,
+      y: 106,
+      size: 32,
+      borderColor: purple,
+      borderWidth: 2,
+      color: rgb(
+        245 / 255,
+        243 / 255,
+        1
+      ),
+    });
+
+    page.drawCircle({
+      x: width / 2,
+      y: 106,
+      size: 25,
+      borderColor: electricBlue,
+      borderWidth: 1,
+    });
+
+    const sealText = "VERIFIED";
+
+    const sealWidth =
+      fontBold.widthOfTextAtSize(sealText, 7.5);
+
+    page.drawText(sealText, {
+      x: width / 2 - sealWidth / 2,
+      y: 103,
+      size: 7.5,
+      font: fontBold,
+      color: darkBlue,
+    });
+  }
+
+  // --------------------------------------------------
+  // AUTHORIZED SIGNATURE
+  // --------------------------------------------------
+
+  if (signatureImage) {
+    drawImageContain(
+      page,
+      signatureImage,
+      width - 200,
+      112,
+      130,
+      40
+    );
+  } else {
+    // Text fallback
+    const sigText = "BytesWorld";
+
+    const sigWidth =
+      fontOblique.widthOfTextAtSize(sigText, 18);
+
+    page.drawText(sigText, {
+      x: width - 139 - sigWidth / 2,
+      y: 118,
+      size: 18,
+      font: fontOblique,
+      color: darkBlue,
+    });
+  }
+
+  // Signature line
   page.drawLine({
-    start: { x: width - 210, y: 108 },
-    end: { x: width - 68, y: 108 },
+    start: {
+      x: width - 210,
+      y: 108,
+    },
+    end: {
+      x: width - 68,
+      y: 108,
+    },
     thickness: 1,
     color: navy,
   });
+
+  // Authorized signature label
   const authLabel = "Authorized Signature";
-  const authWidth = fontBold.widthOfTextAtSize(authLabel, 8.5);
+
+  const authWidth =
+    fontBold.widthOfTextAtSize(authLabel, 8.5);
+
   page.drawText(authLabel, {
     x: width - 139 - authWidth / 2,
     y: 94,
@@ -286,14 +648,23 @@ export async function generateCertificatePdf(
     font: fontBold,
     color: slateText,
   });
-  const sigRoleWidth = fontRegular.widthOfTextAtSize(input.authorizedSignatory, 9);
+
+  // Signatory name / designation
+  const signatoryWidth = fontRegular.widthOfTextAtSize(
+    input.authorizedSignatory,
+    9
+  );
+
   page.drawText(input.authorizedSignatory, {
-    x: width - 139 - sigRoleWidth / 2,
+    x: width - 139 - signatoryWidth / 2,
     y: 80,
     size: 9,
     font: fontRegular,
     color: navy,
   });
+  // --------------------------------------------------
+  // SAVE PDF
+  // --------------------------------------------------
 
-  return pdfDoc.save();
+  return await pdfDoc.save();
 }
